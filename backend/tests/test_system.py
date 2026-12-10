@@ -88,6 +88,14 @@ def test_bonus_generators(client):
         assert res_faq.status_code == 200
         assert res_faq.json()["success"] is True
 
+        res_timeline = client.post(f"/api/v1/bonus/generate-timeline/{doc_id}")
+        assert res_timeline.status_code == 200
+        assert res_timeline.json()["success"] is True
+
+        res_mindmap = client.post(f"/api/v1/bonus/generate-mindmap/{doc_id}")
+        assert res_mindmap.status_code == 200
+        assert res_mindmap.json()["success"] is True
+
 def test_admin_and_evaluation_reports(client):
     res_admin = client.get("/api/v1/admin/dashboard")
     assert res_admin.status_code == 200

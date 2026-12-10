@@ -3,13 +3,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.dependencies import get_rag_pipeline
 from app.models.schemas import QARequest, QAResponse, FeedbackRequest, APIResponse
-from app.models.db import UserFeedback, ChatMessage
-from app.services.rag_pipeline import RAGPipeline
+from app.models.db import UserFeedback
 from app.services.memory import MemoryService
 
 router = APIRouter()
-rag_pipeline = RAGPipeline()
+rag_pipeline = get_rag_pipeline()
 
 
 @router.post("/query", response_model=APIResponse[QAResponse])
@@ -25,7 +25,8 @@ async def query_rag(req: QARequest, db: Session = Depends(get_db)):
         db=db,
         session_id=req.session_id,
         document_ids=req.document_ids,
-        top_k=req.top_k or 5
+        top_k=req.top_k or 5,
+        hybrid_search=req.hybrid_search
     )
     return APIResponse(
         success=True,

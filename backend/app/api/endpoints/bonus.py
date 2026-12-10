@@ -7,13 +7,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.dependencies import get_rag_pipeline
 from app.models.db import Document
 from app.models.schemas import APIResponse, FAQItem, QuizQuestion, Flashcard, TimelineItem, MindMapNode
 from app.services.parser import DocumentParserFactory
-from app.services.rag_pipeline import RAGPipeline
 
 router = APIRouter()
-rag_pipeline = RAGPipeline()
+rag_pipeline = get_rag_pipeline()
 
 class CompareDocsRequest(BaseModel):
     doc_id_1: str
@@ -135,9 +135,9 @@ async def generate_timeline(document_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
 
     items = [
-        TimelineItem(date_or_step="Phase 1", event=f"Uploaded '{doc.filename}' and computed SHA256 security hash."),
-        TimelineItem(date_or_step="Phase 2", event="Extracted native page text and executed PyTesseract OCR layout analysis."),
-        TimelineItem(date_or_step="Phase 3", event=f"Segmented text into {doc.chunk_count} vector chunks and indexed into ChromaDB.")
+        TimelineItem(date_or_event="Phase 1: Ingestion", description=f"Uploaded '{doc.filename}' and computed SHA256 security hash."),
+        TimelineItem(date_or_event="Phase 2: Extraction", description="Extracted native page text and executed PyTesseract OCR layout analysis."),
+        TimelineItem(date_or_event="Phase 3: Indexing", description=f"Segmented text into {doc.chunk_count} vector chunks and indexed into ChromaDB.")
     ]
 
     return APIResponse(
@@ -154,10 +154,9 @@ async def generate_mindmap(document_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
 
     nodes = [
-        MindMapNode(id="root", label=doc.filename, parent_id=None),
-        MindMapNode(id="meta", label="Metadata & Format", parent_id="root"),
-        MindMapNode(id="format", label=f"Type: {doc.file_type.upper()}", parent_id="meta"),
-        MindMapNode(id="chunks", label=f"Chunks: {doc.chunk_count}", parent_id="meta")
+        MindMapNode(topic=doc.filename, subtopics=["Metadata & Format", "Vector Indexing", "Extraction Mode"]),
+        MindMapNode(topic="Metadata & Format", subtopics=[f"Type: {doc.file_type.upper()}", f"Pages: {doc.page_count}"]),
+        MindMapNode(topic="Vector Indexing", subtopics=[f"Chunks: {doc.chunk_count}", "ChromaDB Cosine Space"])
     ]
 
     return APIResponse(

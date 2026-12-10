@@ -38,7 +38,7 @@ async def signup(user_in: UserSignup, db: Session = Depends(get_db)):
         )
 
     user_count = db.query(User).count()
-    role = "admin" if user_count == 0 else (user_in.role or "user")
+    role = "admin" if user_count == 0 else "user"
 
     user = User(
         username=user_in.username,

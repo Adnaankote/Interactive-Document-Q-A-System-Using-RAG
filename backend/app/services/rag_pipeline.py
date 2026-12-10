@@ -82,10 +82,14 @@ class RAGPipeline:
         if not chunks or "I could not find this information" in answer:
             return True, 0.95
 
+        # Strip inline citation tags and boilerplate attribution prefix before checking content grounding
+        content_only = re.sub(r'\[Source:[^\]]*\]', '', answer)
+        content_only = re.sub(r'^Based on the supplied document \*\*[^*]+\*\*,?\s*', '', content_only, flags=re.IGNORECASE)
+
         combined_chunk_text = " ".join([c.get("text", "").lower() for c in chunks])
         ignore_words = {'source', 'page', 'heading', 'section', 'document', 'based', 'supplied', 'uploaded'}
         answer_words = [
-            w.lower() for w in re.findall(r'\b[a-zA-Z0-9]{4,}\b', answer)
+            w.lower() for w in re.findall(r'\b[a-zA-Z0-9]{4,}\b', content_only)
             if w.lower() not in ignore_words
         ]
 
@@ -106,14 +110,19 @@ class RAGPipeline:
     ) -> float:
         """
         Calibrated composite confidence without artificial floor inflation:
-        Confidence = 0.40 * Raw_Vector_Similarity + 0.30 * Hybrid_Score + 0.30 * Grounding_Ratio
+        Confidence = 0.40 * Vector_Similarity + 0.30 * Hybrid_Score + 0.30 * Grounding_Ratio
         """
         if not top_chunk:
             return 0.05
 
         vec_score = float(top_chunk.get("raw_vector_score", top_chunk.get("similarity_score", 0.0)))
-        hybrid_score = float(top_chunk.get("hybrid_score", vec_score))
-        composite = (0.40 * vec_score) + (0.30 * hybrid_score) + (0.30 * grounding_score)
+        bm25_score = float(top_chunk.get("bm25_score", 0.0))
+
+        # Calibrate local hash-embedding cosine range (~0.15-0.38) when Gemini client is offline
+        effective_vec = min(1.0, vec_score / 0.35) if not self.embedder.client else vec_score
+        effective_hybrid = (0.60 * effective_vec) + (0.40 * bm25_score)
+
+        composite = (0.40 * effective_vec) + (0.30 * effective_hybrid) + (0.30 * grounding_score)
         if is_meta and vec_score >= 0.25:
             composite = max(composite, 0.78)
         if not is_grounded:

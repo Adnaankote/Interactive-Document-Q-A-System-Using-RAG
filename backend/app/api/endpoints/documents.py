@@ -5,21 +5,20 @@ from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+import re
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.dependencies import get_embedder_service, get_vector_store_service, get_chunker_service
 from app.core.logging import logger
 from app.models.db import Document, User
 from app.models.schemas import DocumentOut, APIResponse
 from app.services.parser import DocumentParserFactory
-from app.services.chunker import DocumentChunker
-from app.services.embedder import EmbeddingService
-from app.services.vector_store import VectorStoreService
 from app.api.endpoints.auth import get_current_user
 
 router = APIRouter()
-embedder_service = EmbeddingService()
-vector_store_service = VectorStoreService()
-chunker_service = DocumentChunker()
+embedder_service = get_embedder_service()
+vector_store_service = get_vector_store_service()
+chunker_service = get_chunker_service()
 
 def compute_file_hash(file_bytes: bytes) -> str:
     return hashlib.sha256(file_bytes).hexdigest()
@@ -30,7 +29,8 @@ async def upload_document(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user)
 ):
-    filename = file.filename
+    raw_name = Path(file.filename or "document").name
+    filename = re.sub(r'[^\w.\- ]', '_', raw_name).strip() or "document"
     ext = Path(filename).suffix.lower().lstrip('.')
     allowed_exts = ['pdf', 'docx', 'doc', 'txt', 'png', 'jpg', 'jpeg', 'bmp', 'webp', 'tiff']
     if ext not in allowed_exts:

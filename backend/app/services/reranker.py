@@ -71,6 +71,15 @@ class HybridReranker:
             raw_bm25_scores = list(bm25.get_scores(tokenized_query))
             norm_bm25_scores = cls._normalize_bm25(raw_bm25_scores)
 
+            # BM25Okapi yields 0 when corpus has <=2 chunks and terms appear in all chunks;
+            # fall back to direct query-term overlap ratio so tiny corpora still score lexical matches.
+            if max(norm_bm25_scores, default=0.0) == 0.0 and len(deduped) <= 2:
+                q_set = set(tokenized_query)
+                norm_bm25_scores = [
+                    round(len(q_set & set(doc_tokens)) / max(1, len(q_set)), 4)
+                    for doc_tokens in tokenized_corpus
+                ]
+
             scored: List[Dict[str, Any]] = []
             for idx, chunk in enumerate(deduped):
                 raw_vec_score = max(0.0, min(1.0, float(chunk.get("similarity_score", 0.0))))

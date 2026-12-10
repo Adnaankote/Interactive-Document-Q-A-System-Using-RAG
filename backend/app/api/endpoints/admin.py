@@ -7,17 +7,16 @@ from sqlalchemy import func
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.dependencies import get_vector_store_service, get_chunker_service, get_embedder_service
+from app.core.logging import logger
 from app.models.db import Document, ChatSession, ChatMessage
 from app.models.schemas import AdminDashboardStats, APIResponse
-from app.services.vector_store import VectorStoreService
 from app.services.parser import DocumentParserFactory
-from app.services.chunker import DocumentChunker
-from app.services.embedder import EmbeddingService
 
 router = APIRouter()
-vector_store = VectorStoreService()
-chunker = DocumentChunker()
-embedder = EmbeddingService()
+vector_store = get_vector_store_service()
+chunker = get_chunker_service()
+embedder = get_embedder_service()
 
 
 def get_dir_size_mb(path: Path) -> float:
@@ -102,7 +101,7 @@ async def rebuild_vector_index(db: Session = Depends(get_db)):
                 vector_store.insert_chunks(chunks, vecs)
                 total_chunks_indexed += len(chunks)
         except Exception as e:
-            print(f"Error rebuilding index for {doc.filename}: {e}")
+            logger.error(f"Error rebuilding index for {doc.filename}: {e}")
 
     return APIResponse(
         success=True,

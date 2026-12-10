@@ -1,0 +1,54 @@
+# API keys and environment variables
+.env
+.env.*
+!.env.example
+
+# Frontend dependencies
+node_modules/
+.next/
+dist/
+build/
+
+# Python dependencies and cache
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Vector database
+chroma_db/
+chroma/
+*.sqlite3
+*.db
+
+# User uploaded documents
+uploads/
+
+# Secret credentials
+credentials.json
+service_account.json
+*.pem
+
+# Temporary files and logs
+*.log
+temp/
+tmp/
+.cache/
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local vector database
+vector_db/
+
+# Private uploaded documents
+documents/
+
+autoclip/
+reports/
